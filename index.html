@@ -66,7 +66,7 @@
                 animation: explode 0.8s ease-out forwards;
             }
             .character-icon {
-                font-size: clamp(2rem, 6vw, 4rem);
+                font-size: clamp(2.5rem, 8vw, 5rem);
                 line-height: 1;
             }
         }
@@ -126,11 +126,11 @@
         }
     </style>
 </head>
-<body class="font-game bg-background min-h-screen flex flex-col items-center justify-between overflow-x-hidden">
+<body class="font-game bg-background min-h-screen flex flex-col items-center overflow-x-hidden">
     <!-- 游戏头部 -->
-    <header class="w-full bg-primary text-white p-4 shadow-lg">
+    <header class="w-full bg-primary text-white p-3 shadow-lg">
         <div class="container mx-auto flex justify-between items-center">
-            <h1 class="text-2xl md:text-3xl font-bold text-shadow">口算大闯关</h1>
+            <h1 class="text-xl md:text-2xl font-bold text-shadow">口算大闯关</h1>
             <div id="level-display" class="hidden md:flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full">
                 <i class="fa fa-star text-yellow-300"></i>
                 <span>关卡: <span id="current-level">1</span>/10</span>
@@ -139,151 +139,143 @@
     </header>
 
     <!-- 主游戏区域 -->
-    <main class="flex-grow w-full max-w-4xl flex flex-col items-center justify-center p-4">
+    <main class="flex-grow w-full max-w-5xl flex flex-col md:flex-row items-center justify-center p-2 md:p-4 gap-4">
         <!-- 开始页面 -->
-        <div id="start-screen" class="w-full flex flex-col items-center justify-center text-center">
-            <div class="relative w-full max-w-md mb-8">
-                <img src="https://picsum.photos/seed/mathgame/800/500" alt="口算闯关背景" class="w-full h-auto rounded-xl shadow-2xl">
+        <div id="start-screen" class="w-full flex flex-col items-center justify-center text-center py-8">
+            <div class="relative w-full max-w-md mb-6">
+                <img src="https://picsum.photos/seed/mathgame/800/450" alt="口算闯关背景" class="w-full h-auto rounded-xl shadow-2xl">
                 <div class="absolute inset-0 bg-black/30 rounded-xl flex items-center justify-center">
-                    <h2 class="text-white text-3xl md:text-4xl font-bold text-shadow animate-pulse-slow">小英雄打怪兽</h2>
+                    <h2 class="text-white text-2xl md:text-3xl font-bold text-shadow animate-pulse-slow">小英雄打怪兽</h2>
                 </div>
             </div>
-            <button id="start-button" class="bg-secondary hover:bg-secondary/90 text-white text-xl md:text-2xl font-bold py-4 px-8 rounded-full shadow-lg transform hover:scale-105 transition-all duration-300 flex items-center gap-3">
+            <button id="start-button" class="bg-secondary hover:bg-secondary/90 text-white text-xl md:text-2xl font-bold py-3 px-6 rounded-full shadow-lg transform hover:scale-105 transition-all duration-300 flex items-center gap-3">
                 <i class="fa fa-play-circle"></i>
                 开始闯关
             </button>
-            <p class="mt-6 text-gray-600 max-w-md">
+            <p class="mt-4 text-gray-600 max-w-md text-sm md:text-base">
                 挑战两位数加法口算，击败所有怪兽成为数学英雄！<br>每关答对题目即可击败怪兽，答错会被怪兽攻击哦！
             </p>
         </div>
 
         <!-- 游戏关卡 -->
-        <div id="game-screen" class="w-full hidden flex-col items-center">
-            <!-- 关卡信息 -->
-            <div class="w-full mb-4 flex justify-between items-center">
-                <div class="bg-white rounded-lg shadow-md px-4 py-2">
-                    <span class="font-bold">关卡: <span id="level-number">1</span></span>
+        <div id="game-screen" class="w-full hidden flex flex-col md:flex-row items-center justify-center gap-4 flex-1">
+            <!-- 左侧战斗场景 -->
+            <div class="flex-1 flex flex-col items-center">
+                <!-- 关卡信息 -->
+                <div class="w-full mb-2 flex justify-between items-center px-2">
+                    <div class="bg-white rounded-lg shadow-md px-3 py-1 text-sm">
+                        <span class="font-bold">关卡: <span id="level-number">1</span></span>
+                    </div>
+                    <div class="bg-white rounded-lg shadow-md px-3 py-1 text-sm">
+                        <span id="score-display">得分: 0</span>/100
+                    </div>
                 </div>
-                <div class="bg-white rounded-lg shadow-md px-4 py-2">
-                    <span id="score-display">得分: 0</span>
+                
+                <!-- 战斗场景 -->
+                <div class="relative w-full aspect-video bg-blue-50 rounded-xl shadow-xl overflow-hidden">
+                    <!-- 背景 -->
+                    <div class="absolute inset-0 bg-gradient-to-b from-blue-200 to-blue-100"></div>
+                    
+                    <!-- 地面 -->
+                    <div class="absolute bottom-0 w-full h-12 bg-green-600 border-t-4 border-green-700"></div>
+                    
+                    <!-- 英雄 -->
+                    <div id="hero" class="absolute bottom-12 left-6 w-16 h-16 md:w-20 md:h-20 bg-hero rounded-full flex items-center justify-center text-white shadow-lg z-10">
+                        <span class="character-icon">🦸</span>
+                    </div>
+                    
+                    <!-- 怪兽 -->
+                    <div id="monster" class="absolute bottom-12 right-6 w-18 h-18 md:w-24 md:h-24 bg-monster rounded-full flex items-center justify-center text-white shadow-lg animate-float">
+                        <span class="character-icon">👹</span>
+                    </div>
+                    
+                    <!-- 生命值 -->
+                    <div class="absolute top-3 left-3 flex flex-col gap-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-white font-bold text-sm">英雄:</span>
+                            <div class="w-24 h-3 bg-white/30 rounded-full overflow-hidden">
+                                <div id="hero-health" class="h-full bg-green-500 rounded-full transition-all duration-300" style="width: 100%"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-white font-bold text-sm">怪兽:</span>
+                            <div class="w-24 h-3 bg-white/30 rounded-full overflow-hidden">
+                                <div id="monster-health" class="h-full bg-red-500 rounded-full transition-all duration-300" style="width: 100%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 题目显示 -->
+                    <div id="math-question" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white/90 px-5 py-3 rounded-xl shadow-xl text-xl md:text-3xl font-bold z-20">
+                        25 + 13 = ?
+                    </div>
+                    
+                    <!-- 特效层 -->
+                    <div id="attack-effects" class="absolute inset-0 pointer-events-none z-30"></div>
                 </div>
             </div>
             
-            <!-- 战斗场景 -->
-            <div class="relative w-full aspect-video bg-blue-50 rounded-xl shadow-xl mb-6 overflow-hidden">
-                <!-- 背景 -->
-                <div class="absolute inset-0 bg-gradient-to-b from-blue-200 to-blue-100"></div>
-                
-                <!-- 地面 -->
-                <div class="absolute bottom-0 w-full h-16 bg-green-600 border-t-4 border-green-700"></div>
-                
-                <!-- 英雄 -->
-                <div id="hero" class="absolute bottom-16 left-10 w-20 h-20 md:w-28 md:h-28 bg-hero rounded-full flex items-center justify-center text-white shadow-lg z-10">
-                    <span class="character-icon">🦸</span>
-                </div>
-                
-                <!-- 怪兽 -->
-                <div id="monster" class="absolute bottom-16 right-10 w-24 h-24 md:w-32 md:h-32 bg-monster rounded-full flex items-center justify-center text-white shadow-lg animate-float">
-                    <span class="character-icon">👹</span>
-                </div>
-                
-                <!-- 生命值 -->
-                <div class="absolute top-4 left-4 flex flex-col gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="text-white font-bold">英雄:</span>
-                        <div class="w-32 h-4 bg-white/30 rounded-full overflow-hidden">
-                            <div id="hero-health" class="h-full bg-green-500 rounded-full transition-all duration-300" style="width: 100%"></div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-white font-bold">怪兽:</span>
-                        <div class="w-32 h-4 bg-white/30 rounded-full overflow-hidden">
-                            <div id="monster-health" class="h-full bg-red-500 rounded-full transition-all duration-300" style="width: 100%"></div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- 题目显示 -->
-                <div id="math-question" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white/90 px-6 py-4 rounded-xl shadow-xl text-2xl md:text-4xl font-bold z-20">
-                    25 + 13 = ?
-                </div>
-                
-                <!-- 特效层 -->
-                <div id="attack-effects" class="absolute inset-0 pointer-events-none z-30"></div>
-            </div>
-            
-            <!-- 答题区域 -->
-            <div class="w-full max-w-md bg-white rounded-xl shadow-lg p-6">
-                <!-- 手写输入区域 -->
-                <div class="mb-4">
-                    <label class="block text-gray-700 font-bold mb-2">请输入答案:</label>
-                    <div class="relative">
-                        <canvas id="drawing-canvas" class="w-full h-32 border-2 border-gray-300 rounded-lg bg-gray-50"></canvas>
-                        <button id="clear-canvas" class="absolute top-2 right-2 bg-gray-200 hover:bg-gray-300 text-gray-700 p-1 rounded-full transition-colors">
-                            <i class="fa fa-eraser"></i>
-                        </button>
-                    </div>
-                </div>
-                
-                <!-- 数字键盘 -->
-                <div class="grid grid-cols-3 gap-2 mb-4">
-                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="1">1</button>
-                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="2">2</button>
-                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="3">3</button>
-                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="4">4</button>
-                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="5">5</button>
-                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="6">6</button>
-                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="7">7</button>
-                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="8">8</button>
-                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="9">9</button>
-                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="0">0</button>
-                    <button id="delete-btn" class="bg-orange-200 hover:bg-orange-300 text-xl py-3 rounded-lg transition-colors">
-                        <i class="fa fa-backspace"></i>
-                    </button>
-                    <button id="submit-answer" class="bg-primary hover:bg-primary/90 text-white text-xl py-3 rounded-lg transition-colors">
-                        <i class="fa fa-check"></i>
-                    </button>
-                </div>
-                
+            <!-- 右侧答题区域 -->
+            <div class="w-full md:w-72 lg:w-80 bg-white rounded-xl shadow-lg p-4">
                 <!-- 答案输入框 -->
-                <div class="flex items-center justify-between bg-gray-100 p-3 rounded-lg mb-4">
+                <div class="flex items-center justify-between bg-gray-100 p-3 rounded-lg mb-3">
                     <span class="font-bold">答案:</span>
                     <input type="text" id="answer-input" class="w-24 text-right text-xl font-bold bg-transparent border-none focus:outline-none" readonly>
                 </div>
                 
+                <!-- 数字键盘 -->
+                <div class="grid grid-cols-3 gap-2 mb-3">
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-lg py-2 rounded-lg transition-colors" data-num="1">1</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-lg py-2 rounded-lg transition-colors" data-num="2">2</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-lg py-2 rounded-lg transition-colors" data-num="3">3</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-lg py-2 rounded-lg transition-colors" data-num="4">4</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-lg py-2 rounded-lg transition-colors" data-num="5">5</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-lg py-2 rounded-lg transition-colors" data-num="6">6</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-lg py-2 rounded-lg transition-colors" data-num="7">7</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-lg py-2 rounded-lg transition-colors" data-num="8">8</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-lg py-2 rounded-lg transition-colors" data-num="9">9</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-lg py-2 rounded-lg transition-colors" data-num="0">0</button>
+                    <button id="delete-btn" class="bg-orange-200 hover:bg-orange-300 text-lg py-2 rounded-lg transition-colors">
+                        <i class="fa fa-backspace"></i>
+                    </button>
+                    <button id="submit-answer" class="bg-primary hover:bg-primary/90 text-white text-lg py-2 rounded-lg transition-colors">
+                        <i class="fa fa-check"></i>
+                    </button>
+                </div>
+                
                 <!-- 反馈信息 -->
-                <div id="feedback-message" class="hidden text-center font-bold py-2 rounded-lg"></div>
+                <div id="feedback-message" class="hidden text-center font-bold py-2 rounded-lg text-sm"></div>
             </div>
         </div>
 
         <!-- 胜利页面 -->
-        <div id="victory-screen" class="w-full hidden flex flex-col items-center justify-center text-center">
-            <div class="text-5xl mb-6 animate-victory">🏆</div>
-            <h2 class="text-4xl font-bold text-primary mb-4">恭喜通关！</h2>
-            <p class="text-xl text-gray-700 mb-8">你成功击败了所有怪兽，成为口算英雄！</p>
-            <div id="final-score" class="bg-white p-6 rounded-xl shadow-lg mb-8 text-2xl font-bold">
-                最终得分: <span id="score-result">0</span>
+        <div id="victory-screen" class="w-full hidden flex flex-col items-center justify-center text-center py-8">
+            <div class="text-5xl mb-4 animate-victory">🏆</div>
+            <h2 class="text-3xl font-bold text-primary mb-3">恭喜通关！</h2>
+            <p class="text-lg text-gray-700 mb-6">你成功击败了所有怪兽，成为口算英雄！</p>
+            <div id="final-score" class="bg-white p-4 rounded-xl shadow-lg mb-6 text-xl font-bold">
+                最终得分: <span id="score-result">0</span>/100
             </div>
-            <button id="restart-button" class="bg-primary hover:bg-primary/90 text-white text-xl font-bold py-3 px-8 rounded-full shadow-lg transform hover:scale-105 transition-all duration-300">
+            <button id="restart-button" class="bg-primary hover:bg-primary/90 text-white text-lg font-bold py-2 px-6 rounded-full shadow-lg transform hover:scale-105 transition-all duration-300">
                 再来一次
             </button>
         </div>
 
         <!-- 失败页面 -->
-        <div id="game-over-screen" class="w-full hidden flex flex-col items-center justify-center text-center">
-            <div class="text-5xl mb-6">😢</div>
-            <h2 class="text-4xl font-bold text-danger mb-4">闯关失败</h2>
-            <p class="text-xl text-gray-700 mb-8">小英雄被怪兽打败了，再试一次吧！</p>
-            <button id="try-again-button" class="bg-danger hover:bg-danger/90 text-white text-xl font-bold py-3 px-8 rounded-full shadow-lg transform hover:scale-105 transition-all duration-300">
+        <div id="game-over-screen" class="w-full hidden flex flex-col items-center justify-center text-center py-8">
+            <div class="text-5xl mb-4">😢</div>
+            <h2 class="text-3xl font-bold text-danger mb-3">闯关失败</h2>
+            <p class="text-lg text-gray-700 mb-6">小英雄被怪兽打败了，再试一次吧！</p>
+            <button id="try-again-button" class="bg-danger hover:bg-danger/90 text-white text-lg font-bold py-2 px-6 rounded-full shadow-lg transform hover:scale-105 transition-all duration-300">
                 重新挑战
             </button>
         </div>
     </main>
 
     <!-- 游戏底部 -->
-    <footer class="w-full bg-gray-800 text-white p-4">
-        <div class="container mx-auto text-center">
-            <p>口算大闯关 &copy; 2025 | 提升你的口算能力</p>
+    <footer class="w-full bg-gray-800 text-white p-2 text-center">
+        <div class="container mx-auto">
+            <p class="text-sm">口算大闯关 &copy; 2025 | 提升你的口算能力</p>
         </div>
     </footer>
 
@@ -314,8 +306,6 @@
             submitAnswer: document.getElementById('submit-answer'),
             deleteBtn: document.getElementById('delete-btn'),
             numButtons: document.querySelectorAll('.num-btn'),
-            clearCanvas: document.getElementById('clear-canvas'),
-            drawingCanvas: document.getElementById('drawing-canvas'),
             feedbackMessage: document.getElementById('feedback-message'),
             hero: document.getElementById('hero'),
             monster: document.getElementById('monster'),
@@ -328,89 +318,13 @@
             scoreResult: document.getElementById('score-result')
         };
 
-        // 画布设置
-        let canvasContext;
-        let isDrawing = false;
-        
-        // 初始化画布
-        function initCanvas() {
-            const canvas = elements.drawingCanvas;
-            canvas.width = canvas.offsetWidth;
-            canvas.height = canvas.offsetHeight;
-            canvasContext = canvas.getContext('2d');
-            canvasContext.lineWidth = 5;
-            canvasContext.lineCap = 'round';
-            canvasContext.strokeStyle = '#4F46E5';
-            
-            // 画布事件监听
-            canvas.addEventListener('mousedown', startDrawing);
-            canvas.addEventListener('mousemove', draw);
-            canvas.addEventListener('mouseup', stopDrawing);
-            canvas.addEventListener('mouseout', stopDrawing);
-            
-            // 触摸支持
-            canvas.addEventListener('touchstart', handleTouchStart);
-            canvas.addEventListener('touchmove', handleTouchMove);
-            canvas.addEventListener('touchend', stopDrawing);
-        }
-        
-        // 绘图函数
-        function startDrawing(e) {
-            isDrawing = true;
-            draw(e);
-        }
-        
-        function draw(e) {
-            if (!isDrawing) return;
-            
-            let x, y;
-            if (e.type === 'touchmove') {
-                const rect = elements.drawingCanvas.getBoundingClientRect();
-                x = e.touches[0].clientX - rect.left;
-                y = e.touches[0].clientY - rect.top;
-            } else {
-                x = e.offsetX;
-                y = e.offsetY;
-            }
-            
-            canvasContext.lineTo(x, y);
-            canvasContext.stroke();
-            canvasContext.beginPath();
-            canvasContext.moveTo(x, y);
-        }
-        
-        function stopDrawing() {
-            isDrawing = false;
-            canvasContext.beginPath();
-        }
-        
-        function handleTouchStart(e) {
-            e.preventDefault();
-            isDrawing = true;
-            const rect = elements.drawingCanvas.getBoundingClientRect();
-            const x = e.touches[0].clientX - rect.left;
-            const y = e.touches[0].clientY - rect.top;
-            canvasContext.beginPath();
-            canvasContext.moveTo(x, y);
-        }
-        
-        function handleTouchMove(e) {
-            e.preventDefault();
-            if (!isDrawing) return;
-            draw(e);
-        }
-        
-        function clearCanvas() {
-            canvasContext.clearRect(0, 0, elements.drawingCanvas.width, elements.drawingCanvas.height);
-        }
-
-        // 生成随机题目（确保结果不超过100）
+        // 生成随机题目（确保结果小于99）
         function generateQuestion() {
-            // 确保结果不超过100
-            const maxSum = 100;
-            let num1 = Math.floor(Math.random() * (maxSum - 10)) + 10; // 两位数
+            // 确保结果小于99
+            const maxSum = 98; // 最大和为98，确保结果小于99
+            let num1 = Math.floor(Math.random() * (maxSum - 19)) + 10; // 两位数，确保num2也能是两位数
             let maxNum2 = maxSum - num1;
-            let num2 = Math.floor(Math.random() * (maxNum2 - 10 + 1)) + 10; // 两位数且结果不超过100
+            let num2 = Math.floor(Math.random() * (maxNum2 - 10 + 1)) + 10; // 两位数且结果小于99
             
             // 确保既有进位又有不进位的题目
             if (gameState.currentLevel % 2 === 0) {
@@ -450,7 +364,9 @@
         // 正确答案处理（一击击败怪兽）
         function handleCorrectAnswer() {
             showFeedback('答对了！真棒！', 'text-green-600 bg-green-100');
-            gameState.score += 10 * gameState.currentLevel;
+            
+            // 每关固定得10分
+            gameState.score += 10;
             elements.scoreDisplay.textContent = `得分: ${gameState.score}`;
             
             // 英雄攻击怪兽动画（华丽特效）
@@ -726,7 +642,6 @@
             // 生成新题目
             generateQuestion();
             clearInput();
-            clearCanvas();
             
             // 显示新关卡效果
             elements.gameScreen.classList.add('animate-pulse-slow');
@@ -739,7 +654,6 @@
         function resetQuestion() {
             generateQuestion();
             clearInput();
-            clearCanvas();
             elements.feedbackMessage.classList.add('hidden');
         }
 
@@ -795,7 +709,6 @@
             // 生成第一个问题
             generateQuestion();
             clearInput();
-            clearCanvas();
         }
 
         // 显示胜利屏幕
@@ -881,9 +794,6 @@
             // 提交答案
             elements.submitAnswer.addEventListener('click', checkAnswer);
             
-            // 清除画布
-            elements.clearCanvas.addEventListener('click', clearCanvas);
-            
             // 键盘支持
             document.addEventListener('keydown', (e) => {
                 if (e.key >= 0 && e.key <= 9) {
@@ -898,7 +808,6 @@
 
         // 初始化游戏
         function initGame() {
-            initCanvas();
             setupEventListeners();
         }
 
