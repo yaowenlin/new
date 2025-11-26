@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>口算大闯关 - 小英雄打怪兽</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5',
+                        secondary: '#EC4899',
+                        hero: '#3B82F6',
+                        monster: '#EF4444',
+                        success: '#10B981',
+                        danger: '#EF4444',
+                        background: '#F3F4F6',
+                    },
+                    fontFamily: {
+                        game: ['"Comic Sans MS"', '"Chalkboard SE"', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            }
+            .animate-float {
+                animation: float 3s ease-in-out infinite;
+            }
+            .animate-pulse-slow {
+                animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
+            .animate-hit {
+                animation: hit 0.5s ease-out;
+            }
+            .animate-defeat {
+                animation: defeat 1s ease-in-out forwards;
+            }
+            .animate-victory {
+                animation: victory 1s ease-in-out forwards;
+            }
+            .animate-wiggle {
+                animation: wiggle 0.5s ease-in-out;
+            }
+            .animate-attack {
+                animation: attack 0.6s ease-out;
+            }
+            .animate-hit-flash {
+                animation: hitFlash 0.3s ease-out;
+            }
+            .animate-explode {
+                animation: explode 0.8s ease-out forwards;
+            }
+            .character-icon {
+                font-size: clamp(2rem, 6vw, 4rem);
+                line-height: 1;
+            }
+        }
+        
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+        
+        @keyframes hit {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-20px); }
+            50% { transform: translateX(20px); }
+            75% { transform: translateX(-10px); }
+            100% { transform: translateX(0); }
+        }
+        
+        @keyframes defeat {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(0.9); }
+            100% { opacity: 0; transform: scale(0); }
+        }
+        
+        @keyframes victory {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes wiggle {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(5deg); }
+            50% { transform: rotate(0deg); }
+            75% { transform: rotate(-5deg); }
+            100% { transform: rotate(0deg); }
+        }
+        
+        @keyframes attack {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.7; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        
+        @keyframes hitFlash {
+            0%, 100% { background-color: inherit; }
+            50% { background-color: rgba(255, 255, 255, 0.8); }
+        }
+        
+        @keyframes explode {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="font-game bg-background min-h-screen flex flex-col items-center justify-between overflow-x-hidden">
+    <!-- 游戏头部 -->
+    <header class="w-full bg-primary text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl md:text-3xl font-bold text-shadow">口算大闯关</h1>
+            <div id="level-display" class="hidden md:flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full">
+                <i class="fa fa-star text-yellow-300"></i>
+                <span>关卡: <span id="current-level">1</span>/10</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主游戏区域 -->
+    <main class="flex-grow w-full max-w-4xl flex flex-col items-center justify-center p-4">
+        <!-- 开始页面 -->
+        <div id="start-screen" class="w-full flex flex-col items-center justify-center text-center">
+            <div class="relative w-full max-w-md mb-8">
+                <img src="https://picsum.photos/seed/mathgame/800/500" alt="口算闯关背景" class="w-full h-auto rounded-xl shadow-2xl">
+                <div class="absolute inset-0 bg-black/30 rounded-xl flex items-center justify-center">
+                    <h2 class="text-white text-3xl md:text-4xl font-bold text-shadow animate-pulse-slow">小英雄打怪兽</h2>
+                </div>
+            </div>
+            <button id="start-button" class="bg-secondary hover:bg-secondary/90 text-white text-xl md:text-2xl font-bold py-4 px-8 rounded-full shadow-lg transform hover:scale-105 transition-all duration-300 flex items-center gap-3">
+                <i class="fa fa-play-circle"></i>
+                开始闯关
+            </button>
+            <p class="mt-6 text-gray-600 max-w-md">
+                挑战两位数加法口算，击败所有怪兽成为数学英雄！<br>每关答对题目即可击败怪兽，答错会被怪兽攻击哦！
+            </p>
+        </div>
+
+        <!-- 游戏关卡 -->
+        <div id="game-screen" class="w-full hidden flex-col items-center">
+            <!-- 关卡信息 -->
+            <div class="w-full mb-4 flex justify-between items-center">
+                <div class="bg-white rounded-lg shadow-md px-4 py-2">
+                    <span class="font-bold">关卡: <span id="level-number">1</span></span>
+                </div>
+                <div class="bg-white rounded-lg shadow-md px-4 py-2">
+                    <span id="score-display">得分: 0</span>
+                </div>
+            </div>
+            
+            <!-- 战斗场景 -->
+            <div class="relative w-full aspect-video bg-blue-50 rounded-xl shadow-xl mb-6 overflow-hidden">
+                <!-- 背景 -->
+                <div class="absolute inset-0 bg-gradient-to-b from-blue-200 to-blue-100"></div>
+                
+                <!-- 地面 -->
+                <div class="absolute bottom-0 w-full h-16 bg-green-600 border-t-4 border-green-700"></div>
+                
+                <!-- 英雄 -->
+                <div id="hero" class="absolute bottom-16 left-10 w-20 h-20 md:w-28 md:h-28 bg-hero rounded-full flex items-center justify-center text-white shadow-lg z-10">
+                    <span class="character-icon">🦸</span>
+                </div>
+                
+                <!-- 怪兽 -->
+                <div id="monster" class="absolute bottom-16 right-10 w-24 h-24 md:w-32 md:h-32 bg-monster rounded-full flex items-center justify-center text-white shadow-lg animate-float">
+                    <span class="character-icon">👹</span>
+                </div>
+                
+                <!-- 生命值 -->
+                <div class="absolute top-4 left-4 flex flex-col gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-white font-bold">英雄:</span>
+                        <div class="w-32 h-4 bg-white/30 rounded-full overflow-hidden">
+                            <div id="hero-health" class="h-full bg-green-500 rounded-full transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-white font-bold">怪兽:</span>
+                        <div class="w-32 h-4 bg-white/30 rounded-full overflow-hidden">
+                            <div id="monster-health" class="h-full bg-red-500 rounded-full transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 题目显示 -->
+                <div id="math-question" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white/90 px-6 py-4 rounded-xl shadow-xl text-2xl md:text-4xl font-bold z-20">
+                    25 + 13 = ?
+                </div>
+                
+                <!-- 特效层 -->
+                <div id="attack-effects" class="absolute inset-0 pointer-events-none z-30"></div>
+            </div>
+            
+            <!-- 答题区域 -->
+            <div class="w-full max-w-md bg-white rounded-xl shadow-lg p-6">
+                <!-- 手写输入区域 -->
+                <div class="mb-4">
+                    <label class="block text-gray-700 font-bold mb-2">请输入答案:</label>
+                    <div class="relative">
+                        <canvas id="drawing-canvas" class="w-full h-32 border-2 border-gray-300 rounded-lg bg-gray-50"></canvas>
+                        <button id="clear-canvas" class="absolute top-2 right-2 bg-gray-200 hover:bg-gray-300 text-gray-700 p-1 rounded-full transition-colors">
+                            <i class="fa fa-eraser"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 数字键盘 -->
+                <div class="grid grid-cols-3 gap-2 mb-4">
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="1">1</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="2">2</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="3">3</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="4">4</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="5">5</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="6">6</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="7">7</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="8">8</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="9">9</button>
+                    <button class="num-btn bg-gray-200 hover:bg-gray-300 text-xl py-3 rounded-lg transition-colors" data-num="0">0</button>
+                    <button id="delete-btn" class="bg-orange-200 hover:bg-orange-300 text-xl py-3 rounded-lg transition-colors">
+                        <i class="fa fa-backspace"></i>
+                    </button>
+                    <button id="submit-answer" class="bg-primary hover:bg-primary/90 text-white text-xl py-3 rounded-lg transition-colors">
+                        <i class="fa fa-check"></i>
+                    </button>
+                </div>
+                
+                <!-- 答案输入框 -->
+                <div class="flex items-center justify-between bg-gray-100 p-3 rounded-lg mb-4">
+                    <span class="font-bold">答案:</span>
+                    <input type="text" id="answer-input" class="w-24 text-right text-xl font-bold bg-transparent border-none focus:outline-none" readonly>
+                </div>
+                
+                <!-- 反馈信息 -->
+                <div id="feedback-message" class="hidden text-center font-bold py-2 rounded-lg"></div>
+            </div>
+        </div>
+
+        <!-- 胜利页面 -->
+        <div id="victory-screen" class="w-full hidden flex flex-col items-center justify-center text-center">
+            <div class="text-5xl mb-6 animate-victory">🏆</div>
+            <h2 class="text-4xl font-bold text-primary mb-4">恭喜通关！</h2>
+            <p class="text-xl text-gray-700 mb-8">你成功击败了所有怪兽，成为口算英雄！</p>
+            <div id="final-score" class="bg-white p-6 rounded-xl shadow-lg mb-8 text-2xl font-bold">
+                最终得分: <span id="score-result">0</span>
+            </div>
+            <button id="restart-button" class="bg-primary hover:bg-primary/90 text-white text-xl font-bold py-3 px-8 rounded-full shadow-lg transform hover:scale-105 transition-all duration-300">
+                再来一次
+            </button>
+        </div>
+
+        <!-- 失败页面 -->
+        <div id="game-over-screen" class="w-full hidden flex flex-col items-center justify-center text-center">
+            <div class="text-5xl mb-6">😢</div>
+            <h2 class="text-4xl font-bold text-danger mb-4">闯关失败</h2>
+            <p class="text-xl text-gray-700 mb-8">小英雄被怪兽打败了，再试一次吧！</p>
+            <button id="try-again-button" class="bg-danger hover:bg-danger/90 text-white text-xl font-bold py-3 px-8 rounded-full shadow-lg transform hover:scale-105 transition-all duration-300">
+                重新挑战
+            </button>
+        </div>
+    </main>
+
+    <!-- 游戏底部 -->
+    <footer class="w-full bg-gray-800 text-white p-4">
+        <div class="container mx-auto text-center">
+            <p>口算大闯关 &copy; 2025 | 提升你的口算能力</p>
+        </div>
+    </footer>
+
+    <script>
+        // 游戏状态
+        const gameState = {
+            currentLevel: 1,
+            score: 0,
+            heroHealth: 100,
+            monsterHealth: 100,
+            currentQuestion: null,
+            correctAnswer: 0,
+            monsters: ['👹', '👺', '🤡', '👻', '👽', '🤖', '💀', '☠️', '👾', '🐉'],
+            heroes: ['🦸', '🦸‍♂️', '🦸‍♀️', '🧝', '🧝‍♂️', '🧝‍♀️', '🧙', '🧙‍♂️', '🧙‍♀️', '🕺']
+        };
+
+        // DOM元素
+        const elements = {
+            startScreen: document.getElementById('start-screen'),
+            gameScreen: document.getElementById('game-screen'),
+            victoryScreen: document.getElementById('victory-screen'),
+            gameOverScreen: document.getElementById('game-over-screen'),
+            startButton: document.getElementById('start-button'),
+            restartButton: document.getElementById('restart-button'),
+            tryAgainButton: document.getElementById('try-again-button'),
+            mathQuestion: document.getElementById('math-question'),
+            answerInput: document.getElementById('answer-input'),
+            submitAnswer: document.getElementById('submit-answer'),
+            deleteBtn: document.getElementById('delete-btn'),
+            numButtons: document.querySelectorAll('.num-btn'),
+            clearCanvas: document.getElementById('clear-canvas'),
+            drawingCanvas: document.getElementById('drawing-canvas'),
+            feedbackMessage: document.getElementById('feedback-message'),
+            hero: document.getElementById('hero'),
+            monster: document.getElementById('monster'),
+            heroHealth: document.getElementById('hero-health'),
+            monsterHealth: document.getElementById('monster-health'),
+            attackEffects: document.getElementById('attack-effects'),
+            levelNumber: document.getElementById('level-number'),
+            currentLevel: document.getElementById('current-level'),
+            scoreDisplay: document.getElementById('score-display'),
+            scoreResult: document.getElementById('score-result')
+        };
+
+        // 画布设置
+        let canvasContext;
+        let isDrawing = false;
+        
+        // 初始化画布
+        function initCanvas() {
+            const canvas = elements.drawingCanvas;
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            canvasContext = canvas.getContext('2d');
+            canvasContext.lineWidth = 5;
+            canvasContext.lineCap = 'round';
+            canvasContext.strokeStyle = '#4F46E5';
+            
+            // 画布事件监听
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+            
+            // 触摸支持
+            canvas.addEventListener('touchstart', handleTouchStart);
+            canvas.addEventListener('touchmove', handleTouchMove);
+            canvas.addEventListener('touchend', stopDrawing);
+        }
+        
+        // 绘图函数
+        function startDrawing(e) {
+            isDrawing = true;
+            draw(e);
+        }
+        
+        function draw(e) {
+            if (!isDrawing) return;
+            
+            let x, y;
+            if (e.type === 'touchmove') {
+                const rect = elements.drawingCanvas.getBoundingClientRect();
+                x = e.touches[0].clientX - rect.left;
+                y = e.touches[0].clientY - rect.top;
+            } else {
+                x = e.offsetX;
+                y = e.offsetY;
+            }
+            
+            canvasContext.lineTo(x, y);
+            canvasContext.stroke();
+            canvasContext.beginPath();
+            canvasContext.moveTo(x, y);
+        }
+        
+        function stopDrawing() {
+            isDrawing = false;
+            canvasContext.beginPath();
+        }
+        
+        function handleTouchStart(e) {
+            e.preventDefault();
+            isDrawing = true;
+            const rect = elements.drawingCanvas.getBoundingClientRect();
+            const x = e.touches[0].clientX - rect.left;
+            const y = e.touches[0].clientY - rect.top;
+            canvasContext.beginPath();
+            canvasContext.moveTo(x, y);
+        }
+        
+        function handleTouchMove(e) {
+            e.preventDefault();
+            if (!isDrawing) return;
+            draw(e);
+        }
+        
+        function clearCanvas() {
+            canvasContext.clearRect(0, 0, elements.drawingCanvas.width, elements.drawingCanvas.height);
+        }
+
+        // 生成随机题目（确保结果不超过100）
+        function generateQuestion() {
+            // 确保结果不超过100
+            const maxSum = 100;
+            let num1 = Math.floor(Math.random() * (maxSum - 10)) + 10; // 两位数
+            let maxNum2 = maxSum - num1;
+            let num2 = Math.floor(Math.random() * (maxNum2 - 10 + 1)) + 10; // 两位数且结果不超过100
+            
+            // 确保既有进位又有不进位的题目
+            if (gameState.currentLevel % 2 === 0) {
+                // 进位题目
+                const units1 = num1 % 10;
+                const maxUnits2 = Math.min(10 - units1, maxNum2 % 10);
+                if (maxUnits2 > 0) {
+                    const tens2 = Math.floor(num2 / 10);
+                    const newUnits2 = Math.floor(Math.random() * maxUnits2) + 1;
+                    num2 = tens2 * 10 + newUnits2;
+                }
+            }
+            
+            gameState.correctAnswer = num1 + num2;
+            gameState.currentQuestion = `${num1} + ${num2} = ?`;
+            elements.mathQuestion.textContent = gameState.currentQuestion;
+        }
+
+        // 检查答案
+        function checkAnswer() {
+            const userAnswer = parseInt(elements.answerInput.value);
+            
+            if (isNaN(userAnswer)) {
+                showFeedback('请输入答案！', 'text-yellow-500 bg-yellow-100');
+                return;
+            }
+            
+            if (userAnswer === gameState.correctAnswer) {
+                // 正确答案 - 一击击败怪兽
+                handleCorrectAnswer();
+            } else {
+                // 错误答案
+                handleWrongAnswer();
+            }
+        }
+
+        // 正确答案处理（一击击败怪兽）
+        function handleCorrectAnswer() {
+            showFeedback('答对了！真棒！', 'text-green-600 bg-green-100');
+            gameState.score += 10 * gameState.currentLevel;
+            elements.scoreDisplay.textContent = `得分: ${gameState.score}`;
+            
+            // 英雄攻击怪兽动画（华丽特效）
+            heroAttackMonster();
+            
+            // 直接击败怪兽进入下一关
+            setTimeout(() => {
+                monsterDefeated();
+            }, 1200);
+        }
+
+        // 错误答案处理
+        function handleWrongAnswer() {
+            showFeedback(`答错了！正确答案是 ${gameState.correctAnswer}`, 'text-red-600 bg-red-100');
+            
+            // 怪兽攻击英雄动画（华丽特效）
+            monsterAttackHero();
+            
+            // 减少英雄生命值
+            gameState.heroHealth -= 20;
+            elements.heroHealth.style.width = `${gameState.heroHealth}%`;
+            
+            if (gameState.heroHealth <= 0) {
+                // 英雄被击败
+                setTimeout(() => {
+                    heroDefeated();
+                }, 1000);
+            } else {
+                // 准备下一题
+                setTimeout(() => {
+                    resetQuestion();
+                }, 1500);
+            }
+        }
+
+        // 创建华丽的攻击特效
+        function createAttackEffect(x, y, color, target) {
+            // 创建光束
+            const beam = document.createElement('div');
+            beam.className = 'absolute w-2 h-16 bg-gradient-to-r from-yellow-300 to-red-500 rounded-full opacity-80';
+            beam.style.left = `${x}px`;
+            beam.style.top = `${y}px`;
+            beam.style.transformOrigin = 'bottom center';
+            beam.style.transform = 'rotate(45deg)';
+            beam.style.zIndex = '30';
+            
+            // 创建爆炸效果
+            const explosion = document.createElement('div');
+            explosion.className = 'absolute w-16 h-16 rounded-full bg-gradient-to-r from-yellow-400 to-red-600 animate-attack opacity-0';
+            explosion.style.left = `${target.x - 32}px`;
+            explosion.style.top = `${target.y - 32}px`;
+            explosion.style.zIndex = '30';
+            
+            // 创建粒子效果
+            for (let i = 0; i < 10; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'absolute w-2 h-2 rounded-full animate-attack';
+                particle.style.left = `${target.x}px`;
+                particle.style.top = `${target.y}px`;
+                particle.style.backgroundColor = color;
+                particle.style.zIndex = '30';
+                
+                const angle = (i * 36) * Math.PI / 180;
+                const distance = 40 + Math.random() * 20;
+                particle.style.transform = `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px)`;
+                
+                elements.attackEffects.appendChild(particle);
+                setTimeout(() => {
+                    particle.remove();
+                }, 600);
+            }
+            
+            elements.attackEffects.appendChild(beam);
+            elements.attackEffects.appendChild(explosion);
+            
+            // 伤害数值
+            const damageText = document.createElement('div');
+            damageText.className = 'absolute text-red-600 font-bold text-2xl';
+            damageText.textContent = '100';
+            damageText.style.left = `${target.x - 16}px`;
+            damageText.style.top = `${target.y - 40}px`;
+            damageText.style.zIndex = '30';
+            
+            // 动画效果
+            setTimeout(() => {
+                beam.style.transform = 'rotate(45deg) scaleY(0)';
+                beam.style.opacity = '0';
+            }, 300);
+            
+            setTimeout(() => {
+                explosion.classList.remove('opacity-0');
+                explosion.classList.add('animate-attack');
+            }, 300);
+            
+            setTimeout(() => {
+                damageText.style.transform = 'translateY(-20px)';
+                damageText.style.opacity = '0';
+            }, 100);
+            
+            elements.attackEffects.appendChild(damageText);
+            
+            // 清理特效
+            setTimeout(() => {
+                beam.remove();
+                explosion.remove();
+                damageText.remove();
+            }, 800);
+        }
+
+        // 英雄攻击怪兽
+        function heroAttackMonster() {
+            // 英雄攻击动画
+            elements.hero.classList.add('animate-hit');
+            elements.hero.classList.add('animate-hit-flash');
+            
+            // 获取位置信息
+            const heroRect = elements.hero.getBoundingClientRect();
+            const monsterRect = elements.monster.getBoundingClientRect();
+            const gameRect = elements.gameScreen.getBoundingClientRect();
+            
+            const heroX = heroRect.left - gameRect.left + heroRect.width/2;
+            const heroY = heroRect.top - gameRect.top + heroRect.height/2;
+            
+            const monsterX = monsterRect.left - gameRect.left + monsterRect.width/2;
+            const monsterY = monsterRect.top - gameRect.top + monsterRect.height/2;
+            
+            // 创建攻击特效
+            createAttackEffect(heroX, heroY, '#4F46E5', {x: monsterX, y: monsterY});
+            
+            // 怪兽被击中效果
+            elements.monster.classList.add('animate-hit');
+            elements.monster.classList.add('animate-hit-flash');
+            
+            // 震动屏幕效果
+            elements.gameScreen.style.transition = 'none';
+            elements.gameScreen.style.transform = 'translateX(5px)';
+            setTimeout(() => {
+                elements.gameScreen.style.transform = 'translateX(-5px)';
+            }, 50);
+            setTimeout(() => {
+                elements.gameScreen.style.transform = 'translateX(5px)';
+            }, 100);
+            setTimeout(() => {
+                elements.gameScreen.style.transform = 'translateX(0)';
+            }, 150);
+            
+            // 清除动画类
+            setTimeout(() => {
+                elements.hero.classList.remove('animate-hit', 'animate-hit-flash');
+                elements.monster.classList.remove('animate-hit', 'animate-hit-flash');
+            }, 600);
+        }
+
+        // 怪兽攻击英雄
+        function monsterAttackHero() {
+            // 怪兽攻击动画
+            elements.monster.classList.add('animate-hit');
+            elements.monster.classList.add('animate-hit-flash');
+            
+            // 获取位置信息
+            const heroRect = elements.hero.getBoundingClientRect();
+            const monsterRect = elements.monster.getBoundingClientRect();
+            const gameRect = elements.gameScreen.getBoundingClientRect();
+            
+            const monsterX = monsterRect.left - gameRect.left + monsterRect.width/2;
+            const monsterY = monsterRect.top - gameRect.top + monsterRect.height/2;
+            
+            const heroX = heroRect.left - gameRect.left + heroRect.width/2;
+            const heroY = heroRect.top - gameRect.top + heroRect.height/2;
+            
+            // 创建攻击特效
+            createAttackEffect(monsterX, monsterY, '#EF4444', {x: heroX, y: heroY});
+            
+            // 英雄被击中效果
+            elements.hero.classList.add('animate-wiggle');
+            elements.hero.classList.add('animate-hit-flash');
+            
+            // 震动屏幕效果
+            elements.gameScreen.style.transition = 'none';
+            elements.gameScreen.style.transform = 'translateX(-5px)';
+            setTimeout(() => {
+                elements.gameScreen.style.transform = 'translateX(5px)';
+            }, 50);
+            setTimeout(() => {
+                elements.gameScreen.style.transform = 'translateX(-5px)';
+            }, 100);
+            setTimeout(() => {
+                elements.gameScreen.style.transform = 'translateX(0)';
+            }, 150);
+            
+            // 清除动画类
+            setTimeout(() => {
+                elements.monster.classList.remove('animate-hit', 'animate-hit-flash');
+                elements.hero.classList.remove('animate-wiggle', 'animate-hit-flash');
+            }, 600);
+        }
+
+        // 怪兽被击败（一击即过）
+        function monsterDefeated() {
+            // 怪兽爆炸效果
+            elements.monster.classList.add('animate-explode');
+            
+            // 创建爆炸粒子
+            const monsterRect = elements.monster.getBoundingClientRect();
+            const gameRect = elements.gameScreen.getBoundingClientRect();
+            
+            const monsterX = monsterRect.left - gameRect.left + monsterRect.width/2;
+            const monsterY = monsterRect.top - gameRect.top + monsterRect.height/2;
+            
+            // 创建爆炸粒子效果
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'absolute w-3 h-3 rounded-full';
+                particle.style.left = `${monsterX}px`;
+                particle.style.top = `${monsterY}px`;
+                particle.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                particle.style.zIndex = '30';
+                
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 20 + Math.random() * 40;
+                particle.style.transform = `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px)`;
+                particle.style.opacity = '1';
+                particle.style.transition = 'all 0.6s ease-out';
+                
+                elements.attackEffects.appendChild(particle);
+                
+                setTimeout(() => {
+                    particle.style.opacity = '0';
+                    setTimeout(() => {
+                        particle.remove();
+                    }, 600);
+                }, 10);
+            }
+            
+            // 检查是否通关
+            setTimeout(() => {
+                if (gameState.currentLevel >= 10) {
+                    showVictoryScreen();
+                } else {
+                    // 进入下一关
+                    nextLevel();
+                }
+            }, 800);
+        }
+
+        // 英雄被击败
+        function heroDefeated() {
+            elements.hero.classList.add('animate-defeat');
+            
+            // 显示失败页面
+            setTimeout(() => {
+                showGameOverScreen();
+            }, 1000);
+        }
+
+        // 下一关
+        function nextLevel() {
+            gameState.currentLevel++;
+            gameState.monsterHealth = 100; // 重置怪兽生命值
+            
+            // 更新UI
+            elements.levelNumber.textContent = gameState.currentLevel;
+            elements.currentLevel.textContent = gameState.currentLevel;
+            elements.monsterHealth.style.width = '100%';
+            
+            // 更换怪兽形象
+            elements.monster.innerHTML = `<span class="character-icon">${gameState.monsters[gameState.currentLevel - 1]}</span>`;
+            
+            // 重置怪兽动画
+            elements.monster.classList.remove('animate-defeat', 'animate-explode');
+            elements.monster.classList.add('animate-float');
+            
+            // 生成新题目
+            generateQuestion();
+            clearInput();
+            clearCanvas();
+            
+            // 显示新关卡效果
+            elements.gameScreen.classList.add('animate-pulse-slow');
+            setTimeout(() => {
+                elements.gameScreen.classList.remove('animate-pulse-slow');
+            }, 1000);
+        }
+
+        // 重置问题
+        function resetQuestion() {
+            generateQuestion();
+            clearInput();
+            clearCanvas();
+            elements.feedbackMessage.classList.add('hidden');
+        }
+
+        // 清除输入
+        function clearInput() {
+            elements.answerInput.value = '';
+        }
+
+        // 显示反馈信息
+        function showFeedback(message, type) {
+            elements.feedbackMessage.textContent = message;
+            elements.feedbackMessage.className = `text-center font-bold py-2 rounded-lg ${type}`;
+            elements.feedbackMessage.classList.remove('hidden');
+            
+            // 3秒后隐藏
+            setTimeout(() => {
+                elements.feedbackMessage.classList.add('hidden');
+            }, 3000);
+        }
+
+        // 显示开始屏幕
+        function showStartScreen() {
+            elements.startScreen.classList.remove('hidden');
+            elements.gameScreen.classList.add('hidden');
+            elements.victoryScreen.classList.add('hidden');
+            elements.gameOverScreen.classList.add('hidden');
+        }
+
+        // 显示游戏屏幕
+        function showGameScreen() {
+            elements.startScreen.classList.add('hidden');
+            elements.gameScreen.classList.remove('hidden');
+            elements.victoryScreen.classList.add('hidden');
+            elements.gameOverScreen.classList.add('hidden');
+            
+            // 初始化游戏状态
+            gameState.currentLevel = 1;
+            gameState.score = 0;
+            gameState.heroHealth = 100;
+            gameState.monsterHealth = 100;
+            
+            // 更新UI
+            elements.levelNumber.textContent = gameState.currentLevel;
+            elements.currentLevel.textContent = gameState.currentLevel;
+            elements.scoreDisplay.textContent = `得分: ${gameState.score}`;
+            elements.heroHealth.style.width = '100%';
+            elements.monsterHealth.style.width = '100%';
+            
+            // 设置初始形象
+            elements.monster.innerHTML = `<span class="character-icon">${gameState.monsters[0]}</span>`;
+            elements.hero.innerHTML = `<span class="character-icon">${gameState.heroes[0]}</span>`;
+            
+            // 生成第一个问题
+            generateQuestion();
+            clearInput();
+            clearCanvas();
+        }
+
+        // 显示胜利屏幕
+        function showVictoryScreen() {
+            elements.startScreen.classList.add('hidden');
+            elements.gameScreen.classList.add('hidden');
+            elements.victoryScreen.classList.remove('hidden');
+            elements.gameOverScreen.classList.add('hidden');
+            
+            // 显示最终得分
+            elements.scoreResult.textContent = gameState.score;
+            
+            // 庆祝效果
+            createConfetti();
+        }
+
+        // 显示游戏结束屏幕
+        function showGameOverScreen() {
+            elements.startScreen.classList.add('hidden');
+            elements.gameScreen.classList.add('hidden');
+            elements.victoryScreen.classList.add('hidden');
+            elements.gameOverScreen.classList.remove('hidden');
+        }
+
+        // 创建庆祝效果
+        function createConfetti() {
+            const duration = 5 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            const interval = setInterval(() => {
+                const timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
+                }
+
+                const particleCount = 50 * (timeLeft / duration);
+                
+                // 五彩纸屑效果
+                confetti({
+                    ...defaults,
+                    particleCount,
+                    origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+                    colors: ['#4F46E5', '#EC4899', '#10B981', '#F59E0B', '#6366F1']
+                });
+                
+                confetti({
+                    ...defaults,
+                    particleCount,
+                    origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+                    colors: ['#4F46E5', '#EC4899', '#10B981', '#F59E0B', '#6366F1']
+                });
+            }, 250);
+        }
+
+        // 事件监听
+        function setupEventListeners() {
+            // 开始按钮
+            elements.startButton.addEventListener('click', showGameScreen);
+            
+            // 重新开始按钮
+            elements.restartButton.addEventListener('click', showGameScreen);
+            elements.tryAgainButton.addEventListener('click', showGameScreen);
+            
+            // 数字键盘
+            elements.numButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const num = button.getAttribute('data-num');
+                    elements.answerInput.value += num;
+                });
+            });
+            
+            // 删除按钮
+            elements.deleteBtn.addEventListener('click', () => {
+                elements.answerInput.value = elements.answerInput.value.slice(0, -1);
+            });
+            
+            // 提交答案
+            elements.submitAnswer.addEventListener('click', checkAnswer);
+            
+            // 清除画布
+            elements.clearCanvas.addEventListener('click', clearCanvas);
+            
+            // 键盘支持
+            document.addEventListener('keydown', (e) => {
+                if (e.key >= 0 && e.key <= 9) {
+                    elements.answerInput.value += e.key;
+                } else if (e.key === 'Backspace') {
+                    elements.answerInput.value = elements.answerInput.value.slice(0, -1);
+                } else if (e.key === 'Enter') {
+                    checkAnswer();
+                }
+            });
+        }
+
+        // 初始化游戏
+        function initGame() {
+            initCanvas();
+            setupEventListeners();
+        }
+
+        // 启动游戏
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
